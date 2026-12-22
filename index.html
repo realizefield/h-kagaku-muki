@@ -158,7 +158,7 @@ tr:last-child td,tr:last-child th{border-bottom:0}
 .allok{text-align:center;padding:22px 12px;background:var(--card);border:1px dashed var(--ok);border-radius:12px;font-weight:700;line-height:1.8}
 
 .qimg{display:block;max-width:100%;height:auto;margin:10px auto;border:1px solid var(--line);border-radius:10px;background:#fff}
-</style></head><body><div id="app"></div>
+</style><link rel="stylesheet" href="koe/koe.css"></head><body><div id="app"></div>
 <script>// 単元データ。 {{ }} で囲んだ部分が「赤字(隠せる所)」。 p:[重要度, 本文]
 const UNITS = [
 {
@@ -1852,6 +1852,10 @@ const COLORS = [
  {c:"炎色反応",i:3,q:"Ba（バリウム）",a:"ygrn",e:"馬力＝Ba・黄緑"}
 ];
 
+</script>
+<script src="koe/kaisetsu.js"></script>
+<script src="koe/koe.js"></script>
+<script>
 /* ===== 無機化学 暗記マスター ===== */
 (function(){
 "use strict";
@@ -1897,7 +1901,7 @@ function shell(){
   });
 }
 function go(tab,arg){
-  S.tab=tab;
+  S.tab=tab;if(window.KOE)KOE.leave();
   Array.prototype.forEach.call(document.querySelectorAll("#tabs button"),function(b){b.classList.toggle("on",b.getAttribute("data-t")===tab);});
   var m=$("#main");m.innerHTML="";window.scrollTo(0,0);
   if(tab==="home")viewHome(m);
@@ -1924,13 +1928,13 @@ function viewHome(m){
   html+='<h2 class="sec">単元から選ぶ</h2><div class="ugrid">';
   UNITS.forEach(function(u){
     var p=prog(function(x){return x.u===u.id;});
-    html+='<div class="ucard" style="--c:'+u.color+'"><div class="uh"><span class="ui">'+u.icon+'</span><b>'+u.name+'</b></div><div class="track"><div class="fill" style="width:'+p.pct+'%"></div></div><div class="um">'+p.k+' / '+p.tot+' 覚えた</div><div class="ub"><button data-a="study" data-u="'+u.id+'">📖 まとめ</button><button data-a="cards" data-u="'+u.id+'">🃏 カード</button><button data-a="quiz" data-u="'+u.id+'">✏️ クイズ</button></div></div>';
+    html+='<div class="ucard" style="--c:'+u.color+'"><div class="uh"><span class="ui">'+u.icon+'</span><b>'+u.name+'</b></div><div class="track"><div class="fill" style="width:'+p.pct+'%"></div></div><div class="um">'+p.k+' / '+p.tot+' 覚えた</div><div class="ub">'+(window.KOE&&KOE.has(u.id)?'<button class="kub" data-a="koe" data-u="'+u.id+'">🔊 解説</button>':'')+'<button data-a="study" data-u="'+u.id+'">📖 まとめ</button><button data-a="cards" data-u="'+u.id+'">🃏 カード</button><button data-a="quiz" data-u="'+u.id+'">✏️ クイズ</button></div></div>';
   });
-  html+='</div><section class="card note"><h2>この教材について</h2><p>江原予備校の無機化学プリント（水素・希ガス・ハロゲン／酸素・硫黄／窒素・リン／炭素・ケイ素／1族・2族／沈殿による分離／遷移元素）の内容から作りました。赤字の部分は「赤シート」で隠して練習できます。</p><p class="small">進捗はこの端末のブラウザに保存されます。別の端末とは共有されません。</p><button class="btn small" id="reset">進捗をリセット</button><div id="rsbox"></div></section>';
+  html+='</div><section class="card note"><h2>この教材について</h2><p>江原予備校の無機化学プリント（水素・希ガス・ハロゲン／酸素・硫黄／窒素・リン／炭素・ケイ素／1族・2族／沈殿による分離／遷移元素）の内容から作りました。赤字の部分は「赤シート」で隠して練習できます。</p><p class="small">進捗はこの端末のブラウザに保存されます。別の端末とは共有されません。</p><p class="small">「🔊 解説」の音声：VOICEVOX 四国めたん</p><button class="btn small" id="reset">進捗をリセット</button><div id="rsbox"></div></section>';
   m.innerHTML=html;
   $("#today").onclick=function(){go("cards",{mode:"today"});};
   var w=$("#wr");if(w)w.onclick=function(){go("quiz",{wrongOnly:true});};
-  Array.prototype.forEach.call(m.querySelectorAll(".ub button"),function(b){b.onclick=function(){go(b.getAttribute("data-a"),{u:b.getAttribute("data-u")});};});
+  Array.prototype.forEach.call(m.querySelectorAll(".ub button"),function(b){b.onclick=function(){var a=b.getAttribute("data-a"),u=b.getAttribute("data-u");go(a==="koe"?"study":a,{u:u});};});
   $("#reset").onclick=function(){
     var b=$("#rsbox");b.innerHTML='<p class="small">本当にリセットしますか？ 覚えた記録と、まちがえた問題の記録が消えます。</p><button class="btn small danger" id="rs1">リセットする</button> <button class="btn small" id="rs0">やめる</button>';
     $("#rs1").onclick=function(){S.box={};S.wrong={};save();go("home");};
@@ -1981,6 +1985,7 @@ function viewStudy(m,arg){
     h+='</div><div class="btnrow center"><button class="btn primary" id="gocards">この単元をカードで練習</button><button class="btn" id="goquiz">この単元のクイズ</button></div>';
     m.innerHTML=h;
     m.classList.toggle("sheeton",S.sheet);
+    if(window.KOE)KOE.study(m,cur);
     Array.prototype.forEach.call(m.querySelectorAll(".chips .chip"),function(b){b.onclick=function(){cur=b.getAttribute("data-u");draw();window.scrollTo(0,0);};});
     $("#sheet").onchange=function(){S.sheet=this.checked;save();draw();};
     $("#top").onclick=function(){onlyTop=!onlyTop;draw();};
@@ -2159,6 +2164,7 @@ function startColor(m,qs,cat){
 
 /* ---- 起動 ---- */
 shell();
+window.MUKI={go:go};
 var h0=(location.hash||"").replace("#","");
 var m0=h0.match(/^study\/(\w+)$/);
 if(m0&&UMAP[m0[1]])go("study",{u:m0[1]});else go(["home","study","cards","quiz","color"].indexOf(h0)>=0?h0:"home");
